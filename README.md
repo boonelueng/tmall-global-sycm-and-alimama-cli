@@ -135,18 +135,3 @@ AI 助手生成报告前会先读取该文件夹中的要求；与工具自带�
 ## 协议
 
 MIT。仅供店铺经营者查询自家数据，请遵守平台规则。
-
-
-## 联系作者
-
-有想法、有需求，欢迎在 X 上私信我，并注明来意。想要帮你装好、按你的需求定制，也可以直接问。
-
-- X / Twitter：[@Rakel076](https://x.com/Rakel076)（私信）
-
-如果这个工具帮到了你，欢迎给个 ⭐️。
-
----
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=rakei076/sycm-cli&type=Date)](https://www.star-history.com/#rakei076/sycm-cli&Date)
