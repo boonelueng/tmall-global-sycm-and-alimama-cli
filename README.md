@@ -4,6 +4,8 @@
 
 统一入口为 `scripts/tb.cmd`（Windows）或 `scripts/tb.sh`（macOS/Linux）。安装取数桥国际版见 [取数桥安装说明](extension/README.md)，模块支持情况见 [功能清单](功能清单.md)。
 
+**天猫国际店铺需要使用取数桥国际版。** 在用于取数的 Chrome 中安装并启用国际版，再登录店铺后台。[下载取数桥国际版 1.0.0](extension/packages/taobao-cli-bridge-international-1.0.0.zip)
+
 ![License](https://img.shields.io/github/license/rakei076/sycm-cli)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Stars](https://img.shields.io/github/stars/rakei076/sycm-cli?style=social)
@@ -25,9 +27,7 @@ sycm-cli 是一款读取生意参谋店铺数据的工具，可帮助你和 AI �
 **在 Codex 里使用**：请用 MCP 接入（见下面「接入 AI 助手」一步），让 Codex 通过 MCP 取数，不要让它在终端里直接运行脚本。Codex 的沙箱默认不让联网、也不让在本机开端口，在终端里跑脚本，第一次装依赖和连插件都会被拦下；MCP 服务由 Codex 单独启动，不受这个限制。接入命令（`mcp install`）请在你自己打开的终端里运行一次（Windows 用 PowerShell 或命令提示符），然后完全退出 Codex 再打开。Codex 的「完全访问」在 Windows 上有时不生效，不要依赖它。
 
 1. **安装 Python 运行环境**：推荐安装 [uv](https://docs.astral.sh/uv/)。Mac 运行 `brew install uv`；Windows 在 PowerShell 中运行 `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`，然后重新打开终端。你也可以直接使用 Python 3.10 及以上版本。
-2. **安装取数桥插件（只有 Windows 需要）**：
-   - **Mac**：跳过这一步。工具直接读取你在 Chrome 中的登录状态，Chrome 里登录着就能用。
-   - **Windows**：必须安装。Windows 版 Chrome 会加密登录状态，工具读不到，只能通过「taobao-cli 取数桥」插件取数。安装方法见 [extension/README.md](extension/README.md)，约需 2 分钟。插件由各店铺数据工具共用，为其他工具装过的不用再装。
+2. **安装取数桥国际版**：天猫国际店铺在 Windows 和 macOS 上均需安装，由各取数模块共用。安装及从旧版切换的方法见 [取数桥安装说明](extension/README.md)。
 3. **登录生意参谋**：在 Chrome 中打开 <https://sycm.taobao.com> 并登录，保持登录状态。
 4. **检查安装**：运行 `scripts/sycm.sh doctor`（Windows：`scripts\sycm.cmd doctor`）。看到 `probe = ok` 即表示工具安装完成。
 5. **接入 AI 助手**：运行 `scripts/sycm.sh mcp install`（Windows：`scripts\sycm.cmd mcp install`），通过 MCP 把本工具接入电脑上的 Claude Code、Codex、Cursor 和 Claude Desktop。MCP 是让 AI 助手直接调用本工具的接口。重新打开 AI 客户端，看到「shopdata-sycm」的工具（doctor、commands、run、guide）即表示接入完成。之后可以直接对 AI 助手说「看下昨天店铺怎么样」。
@@ -38,8 +38,7 @@ sycm-cli 是一款读取生意参谋店铺数据的工具，可帮助你和 AI �
 
 | | Mac | Windows |
 |---|---|---|
-| 取数桥插件 | 不需要 | 必须安装 |
-| 怎么读取数据 | 直接读取 Chrome 中的登录状态。读不到时（例如刚重启过 Chrome），如果装了插件，自动改用插件 | 只通过插件，在你已登录的 Chrome 中读取 |
+| 天猫国际店铺取数 | 安装取数桥国际版并在 Chrome 中登录对应后台 | 安装取数桥国际版并在 Chrome 中登录对应后台 |
 | 多个账号切换 | 支持（在插件里切换） | 支持（在插件里切换） |
 | 命令 | `scripts/sycm.sh` | `scripts\sycm.cmd` |
 
