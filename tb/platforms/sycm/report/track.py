@@ -59,7 +59,7 @@ def run(data: dict[str, Any], analysis: dict[str, Any], *, today: date | None = 
     if through < start:
         raise TbError(f"方案还没开始：D1 是 {start}，要等 D1 过完才有数可以对照。", stage="执行跟踪")
     item_id = data["meta"]["item_id"]
-    rows = collect.fetch_series(lambda c, d: collect.fetch_item_trend(c, item_id, d), collect.load_taobao_cookies(), through, start)
+    rows = collect.fetch_item_series(collect.load_taobao_cookies(), item_id, through, start)
     days = compare(ramp, {r["d"]: r for r in rows}, through)
     return {"item_id": item_id, "start": start.isoformat(), "through": through.isoformat(), "plan_days": len(ramp),
             "days": days, "summary": summarize(days)}

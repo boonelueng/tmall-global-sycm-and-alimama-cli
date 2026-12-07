@@ -5,7 +5,7 @@
 // 安全：只放行 SITES 里登记的接口；GET 按地址前缀 + 写操作词拦截，POST 只放行逐个列出的只读查询接口（精确路径）；
 //       只读各平台登记的 cookie；结果只交给本机的命令行，不发往任何别处。
 
-const PORTS = [47831, 47832, 47833, 47834, 47835, 47836, 47837, 47838, 47839, 47840];
+const PORTS = [47831, 47832, 47833, 47834, 47835, 47836, 47837, 47838, 47839, 47840, 47841];
 
 // ---- 放行规则开始（tests/test_extension_release.py 会原样取出这一段运行，改动时保持自包含）----
 // MTOP 签名令牌和防 CSRF 参数：命令行要用它们算签名 / 带进参数。登录 cookie（cookie2 等）一概不读。
@@ -29,7 +29,11 @@ const SITES = {
     COOKIES: TOKENS,
   },
   "https://myseller.taobao.com/robots.txt": {
-    ALLOWED: [/^https:\/\/h5api\.m\.taobao\.com\/h5\//, /^https:\/\/ascp-plan-control-tower-web\.dchain-api-proxy\.taobao\.com\/data\/lg\//],
+    ALLOWED: [
+      /^https:\/\/h5api\.m\.taobao\.com\/h5\//,
+      /^https:\/\/ascp-plan-control-tower-web\.dchain-api-proxy\.taobao\.com\/data\/lg\//,
+      /^https:\/\/wuliu2\.taobao\.com\/user\/queryOrderList\?pageSize=20&pageIndex=[1-9]\d*&listType=overTimeUnConsign$/,
+    ],
     WRITE: /(update|create|delete|modify|save|add|remove|edit|submit|send|post|set|operate|publish|cancel|confirm|pay|refund)/i,
     // 退款管理的读接口：名字带 refund 会被上面误拦，逐个放行（和命令行 Platform.read_allow 一致）；同意/拒绝退款等写接口不在这里
     READS: [
@@ -53,6 +57,15 @@ const SITES = {
     ],
     REFERRER: "https://one.alimama.com/index.html",
     XSRF: "XSRF-TOKEN",   // 页面自己的请求会把这个 cookie 放进 X-XSRF-TOKEN 头，这里照做
+    COOKIES: [],
+  },
+  "https://one.alimama.hk/index.html": {
+    ALLOWED: [/^https:\/\/stlacct\.alimama\.hk\/settleAccount\/account\/getRealBalance\.json(?:\?|$)/],
+    WRITE: /(^|\/)(add|create|update|delete|modify|save|remove|pause|start|stop|submit|set|cancel)([A-Z_./]|$)/,
+    POSTS: ["/member/checkAccess.json", "/report/chargeSum.json", "/report/query.json",
+            "/campaign/horizontal/findPage.json", "/adgroup/horizontal/findPage.json"],
+    REFERRER: "https://one.alimama.hk/index.html",
+    XSRF: "XSRF-TOKEN",
     COOKIES: [],
   },
   // taobao-voc（买家账号看竞品）：只放行搜索、评价、问大家三个接口，和竞品商品页（读 SKU 价）。

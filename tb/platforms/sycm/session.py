@@ -24,7 +24,18 @@ def _plain(v):
     v = v.get("value") if isinstance(v, dict) else v
     if isinstance(v, float) and v.is_integer():
         v = int(v)
+    if isinstance(v, list):
+        return _shop_ids(_plain(entry) for entry in v)
     return None if v in (None, "", 0) else str(v)
+
+
+def _shop_ids(values):
+    ids = sorted({value for value in values if value is not None})
+    if len(ids) == 1:
+        return ids[0]
+    if ids:
+        return "多家店：" + "、".join(ids)
+    return None
 
 
 def shop_of(payload, url: str = "") -> str | None:
@@ -42,9 +53,5 @@ def shop_of(payload, url: str = "") -> str | None:
                 return shop
     if url.split("?", 1)[0].endswith(ROW_SHOP_PATHS) and isinstance(data, dict):
         rows = data.get("dataSource") or data.get("data") or data.get("list") or []
-        ids = sorted({_plain(r.get("sellerId")) for r in rows if isinstance(r, dict)} - {None})
-        if len(ids) == 1:
-            return ids[0]
-        if ids:
-            return "多家店：" + "、".join(ids)
+        return _shop_ids(_plain(r.get("sellerId")) for r in rows if isinstance(r, dict))
     return None

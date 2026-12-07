@@ -1,4 +1,8 @@
-# 生意参谋 sycm-cli
+# 天猫国际sycm&alimama-cli
+
+本项目基于 Skill 作者 Rakel 的 [sycm-cli](https://github.com/rakei076/sycm-cli) 和 [alimama-cli](https://github.com/rakei076/alimama-cli) 修改，统一接入生意参谋、万相台香港站、达摩盘、千牛和竞品评价。
+
+统一入口为 `scripts/tb.cmd`（Windows）或 `scripts/tb.sh`（macOS/Linux）。安装取数桥国际版见 [取数桥安装说明](extension/README.md)，模块支持情况见 [功能清单](功能清单.md)。
 
 ![License](https://img.shields.io/github/license/rakei076/sycm-cli)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)

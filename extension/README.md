@@ -1,6 +1,6 @@
-# 取数桥插件
+# taobao-cli 取数桥国际版
 
-「taobao-cli 取数桥」是一款 Chrome 插件，可让本工具借用你在 Chrome 中已登录的各个店铺后台读取数据。
+「taobao-cli 取数桥国际版」是一款 Chrome 插件，可让本工具借用你在 Chrome 中已登录的各个店铺后台读取数据。当前版本为 1.0.0，合并了原通用取数桥与万相台香港取数桥。
 
 - **Windows**：必须安装。Windows 版 Chrome 会加密登录状态，工具读不到，只能通过插件取数。
 - **Mac**：不用安装。工具直接读取 Chrome 中的登录状态；装了也没关系，工具会先直接读取，读不到时（例如刚重启过 Chrome）才改用插件。竞品评价例外，它在 Mac 上也要装插件。
@@ -17,11 +17,11 @@
 
 1. **打开扩展程序页**：在 Chrome 地址栏输入 `chrome://extensions`，按回车。
 2. **开启开发者模式**：打开页面右上角的「开发者模式」开关。页面左上角会出现三个按钮。
-3. **移除旧插件**：如果页面上有「dmp-cli 达摩盘取数桥」「taobao-voc 取数桥」或旧版「taobao-cli 取数桥」，逐个点击「移除」。
+3. **停用旧插件**：停用旧商店版「taobao-cli 取数桥」及其他旧取数桥。如果同 ID 的万相台香港取数桥已经就地升级，直接点击「重新加载」，无需先卸载。
 4. **加载插件**：点击最左边的「加载已解压的扩展程序」。
    **注意**：请勿点击中间的「打包扩展程序」，该按钮供开发者使用，无法完成安装。
 5. **选择文件夹**：在弹出的窗口中依次进入 `shopdata` → `extension`，选中 `unpacked`，点击「选择文件夹」。
-6. **核对插件**：页面上出现「taobao-cli 取数桥」卡片。请确认 ID 为 `gifdenhgccikkfbodclkdbohicghfhco`，右下角开关为蓝色（已开启）。
+6. **核对插件**：确认「taobao-cli 取数桥国际版」已开启，版本为 1.0.0 或更高，ID 为 `gifdenhgccikkfbodclkdbohicghfhco`。
 7. **登录后台**：在同一个 Chrome 中登录 要取数的后台（如 https://sycm.taobao.com、https://dmp.taobao.com）。
 8. **验证安装**：再次运行 `scripts/sycm.sh doctor`。看到 `probe = ok` 即表示安装完成。
 

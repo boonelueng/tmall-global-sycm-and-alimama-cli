@@ -31,7 +31,7 @@ if %errorlevel% equ 0 (
     uv run -q --no-project !DEPS! python -c ""
     if !errorlevel! neq 0 goto :nonet
   )
-  uv run -q --no-project !DEPS! python -m tb %*
+  uv run -q --no-project --offline !DEPS! python -m tb %*
   exit /b !errorlevel!
 )
 where py >nul 2>nul

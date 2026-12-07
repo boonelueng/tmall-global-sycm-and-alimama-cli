@@ -18,9 +18,9 @@ from datetime import date, datetime, timedelta, timezone
 from statistics import median
 from typing import Any
 
-from ....core.errors import LoginExpired, Redirected, RiskStopped, TbError
+from ....core.errors import LoginExpired, Redirected, RiskStopped, ShopChanged, TbError
 from ..cli import _api_get, _content_data_or_error, _fetch_order_portal, _value_of, fetch_preset, load_taobao_cookies
-from ..item import REFERER_ARCHIVES, fetch_item_cate, fetch_item_preset
+from ..item import REFERER_ARCHIVES, fetch_item_cate, fetch_item_preset, search_items
 from .deep import collect_deep, summary as deep_summary
 
 TREND_PATH = "/cc/item/sale/trend.json"
@@ -175,6 +175,30 @@ def fetch_series(fetch, cookies, end: date, start: date) -> list[dict[str, Any]]
     return [r for r in rows if r["d"] >= start.isoformat()]
 
 
+def fetch_item_series(cookies, item_id: str, end: date, start: date) -> list[dict[str, Any]]:
+    try:
+        return fetch_series(lambda c, d: fetch_item_trend(c, item_id, d), cookies, end, start)
+    except ShopChanged:
+        # 趋势有时使用另一套店铺编号。保留店铺校验，改走单日总览，逐天核对商品 ID。
+        fetch_shop_trend(cookies, end)
+        if not cookies.client.state.get("shop"):
+            raise
+        if not any(item["itemId"] == item_id for item in search_items(item_id, cookies=cookies)):
+            raise
+
+    rows = []
+    for offset in range((end - start).days + 1):
+        day = (start + timedelta(days=offset)).isoformat()
+        payload = fetch_item_preset("item-sale-overview", item_id=item_id, start_date=day,
+                                    end_date=day, cookies=cookies)
+        data = payload.get("data") or {}
+        if str(_value_of(data.get("itemId"))) != item_id:
+            raise TbError(f"{day} 的单品总览未返回指定商品，停止整理趋势。",
+                          endpoint="/cc/item/sale/overview.json", stage="整理商品趋势")
+        rows.append({"d": day, **overview_row(data)})
+    return rows
+
+
 def fetch_bench(cookies, start: date, end: date) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for page in range(1, BENCH_PAGES + 1):
@@ -236,7 +260,7 @@ def collect(item_id: str, days: int, end: date, compete: dict[str, Any] | None =
     wins = windows(end, days)
     start = wins["对比周期"][0]
     errors: list[dict[str, str]] = []
-    daily = fetch_series(lambda c, d: fetch_item_trend(c, item_id, d), cookies, end, start)
+    daily = fetch_item_series(cookies, item_id, end, start)
     if not daily:
         raise TbError(f"商品 {item_id} 没有取到每日数据。", endpoint=TREND_PATH, stage="取商品趋势",
                       hint="确认商品 ID 是当前登录店铺的商品。")

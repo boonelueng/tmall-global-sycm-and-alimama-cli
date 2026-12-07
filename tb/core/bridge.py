@@ -27,14 +27,12 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from .platform import Platform
 
 DEFAULT_PORT_RANGE = (47831, 47840)
-# 一个插件服务所有平台，所以插件 ID 只在这里登记一次。DEV_EXTENSION_ID = 随交付包发的 extension/unpacked（带固定公钥）；
-# STORE_EXTENSION_ID = Chrome 网上应用店分配的（从商店安装的都是这个）。临时加 ID：环境变量 <PREFIX>_EXTENSION_IDS（逗号分隔）。
+# 国际版统一服务各平台，使用 extension/unpacked 的固定扩展 ID。
 DEV_EXTENSION_ID = "gifdenhgccikkfbodclkdbohicghfhco"
-STORE_EXTENSION_ID = "ecahndljpkaakkjofejgcjnikikcemni"
-EXTENSION_IDS = frozenset({DEV_EXTENSION_ID, STORE_EXTENSION_ID})
+EXTENSION_IDS = frozenset({DEV_EXTENSION_ID})
 # 命令行要求的最低插件版本。插件从 0.4.0 起每次连命令行都报自己的版本（/hello、/next 的 v 参数）；不报的就是更旧的。
 # 0.8.0 起每次交结果都报当时登录的账号（防串号要靠它）。
-MIN_EXTENSION_VERSION = "0.8.0"
+MIN_EXTENSION_VERSION = "1.0.0"
 
 
 def min_version(plat: Platform) -> str:
@@ -52,7 +50,7 @@ def version_tuple(v: str | None) -> tuple[int, ...]:
 
 def port_range(plat: Platform) -> tuple[int, int]:
     """测试时用 <PREFIX>_BRIDGE_PORT 指定专属端口，避免和日常 Chrome 里的插件抢任务。"""
-    p = plat.env("BRIDGE_PORT")
+    p = plat.env("BRIDGE_PORT") or plat.bridge_port
     return (int(p), int(p)) if p else DEFAULT_PORT_RANGE
 
 
@@ -126,6 +124,8 @@ class BridgeRefused(BridgeError):
 
 
 def allowed_ids(plat: Platform) -> set[str]:
+    if plat.bridge_extension_ids:
+        return set(plat.bridge_extension_ids)
     only = {x.strip() for x in (plat.env("ONLY_EXTENSION_IDS") or "").split(",") if x.strip()}
     if only:   # 测试用：只认指定的插件实例（避免日常 Chrome 里装的插件抢任务）
         return only
