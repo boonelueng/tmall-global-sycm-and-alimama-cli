@@ -1,4 +1,4 @@
-"""使用本机香港取数桥读取万相台，只允许扩展已登记的只读接口。"""
+"""使用取数桥读取万相台国际，只允许扩展已登记的只读接口。"""
 import re
 
 from ...core.platform import Platform
@@ -10,7 +10,7 @@ BALANCE_PATH = "/settleAccount/account/getRealBalance.json"
 
 ALIMAMA = Platform(
     name="alimama",
-    display="万相台",
+    display="万相台国际",
     hosts={"main": HOST, "settlement": "https://stlacct.alimama.hk"},
     login_page=HOME,
     launch_url=HOME,
@@ -33,6 +33,7 @@ ALIMAMA = Platform(
     bridge_posts=(
         "/member/checkAccess.json", "/report/chargeSum.json", "/report/query.json",
         "/campaign/horizontal/findPage.json", "/adgroup/horizontal/findPage.json",
+        "/activity/getActivityList.json",
     ),
     prepare=session.prepare,
     build_request=session.build_request,

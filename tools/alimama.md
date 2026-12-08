@@ -1,6 +1,6 @@
-# 万相台 alimama-cli
+# 万相台国际 alimama-cli
 
-alimama-cli 是一款查询万相台 AI 无界广告数据的只读命令行工具（CLI），供阿里妈妈广告主拉取自家店铺的广告数据。工具在用户的电脑上运行，使用用户在 Chrome 中已登录的万相台账号。工具**全部只读**：不新建计划、不调价、不切换投放开关、不删除，没有任何改动广告的功能。
+alimama-cli 是一款查询万相台国际广告数据的只读命令行工具（CLI），供阿里妈妈广告主拉取自家店铺的广告数据。工具在用户的电脑上运行，使用用户在 Chrome 中已登录的万相台账号。工具**全部只读**：不新建计划、不调价、不切换投放开关、不删除，没有任何改动广告的功能。
 
 ## 快速开始
 
@@ -13,7 +13,7 @@ scripts/alimama.sh charge-summary    # 看昨天广告花了多少
 
 ## 前提条件
 
-- **Chrome 已登录万相台**：已在 Chrome 中登录 https://one.alimama.com，子账号需要有万相台权限。
+- **Chrome 已登录万相台国际**：已在 Chrome 中登录 https://one.alimama.hk，子账号需要有万相台权限。
 - **取数方式（先看系统）**：Mac 不需要插件，工具直接读取 Chrome 中的登录状态；读不到登录且装了「taobao-cli 取数桥」插件时，自动改用插件。Windows 必须安装插件。无论哪个系统，取数都只用本工具的命令：不要用 AI 助手自带的浏览器（例如 Codex 内置浏览器）打开后台，也不要另写脚本抓取。
 - **Codex 沙箱**：在 Codex 中一律用 MCP 工具取数，不要在终端里运行脚本——Codex 的沙箱默认不让联网、不让开本机端口，脚本会报「依赖下载失败」或「当前环境不允许在本机开端口」。MCP 还没接入时，请用户在自己打开的终端里运行 `mcp install`，再完全退出并重开 Codex。不要把「改成完全访问」当作解决办法（在 Windows 上有时不生效），不要自己另找运行环境，也不要改用你自带的浏览器取数。
 - **已安装运行环境**：已安装 `uv`（推荐）或 Python 3.10 及以上版本。
@@ -26,15 +26,15 @@ scripts/alimama.sh charge-summary    # 看昨天广告花了多少
    **注意**：在 Codex 中运行脚本时，如果提示「没有连上浏览器插件」，且原因是沙箱拦截了本机端口，请用户在终端运行 `scripts/alimama.sh mcp install`（Windows：`scripts\alimama.cmd mcp install`），重新打开 Codex 后改用 MCP 工具。不要改用你自带的浏览器取数。
 2. **运行自检**：运行 `scripts/alimama.sh doctor`（Windows：`scripts\alimama.cmd doctor`）。看到 `checkAccess 通过` 即表示安装完成，跳到下一节。
 3. **安装插件（Windows 必做；Mac 一般不用）**：如果提示「没有连上浏览器插件」或插件「太旧」，带用户按照 `extension/README.md` 安装插件：在 `chrome://extensions` 中打开「开发者模式」，点击「加载已解压的扩展程序」，选择本目录的 `extension/unpacked`，并把这个文件夹的完整路径告诉用户。如果其他工具已安装过插件且版本够新，无需重复安装。
-4. **登录万相台**：如果提示未登录，或提示「子账号需要有权限」「用于会话的 cookie 异常」，请用户在同一个 Chrome 中用有万相台权限的账号登录 one.alimama.com，然后再运行一次 doctor。看到 `checkAccess 通过` 即表示检查完成。
+4. **登录万相台国际**：如果提示未登录，或提示「子账号需要有权限」「用于会话的 cookie 异常」，请用户在同一个 Chrome 中用有万相台权限的账号登录 one.alimama.hk，然后再运行一次 doctor。看到 `checkAccess 通过` 即表示检查完成。
    **重要**：账号密码由用户自己输入，你不要代填。
 
 ## 区分报表与推广
 
-万相台 AI 无界分为「报表」和「推广」两个模块。查询前先判断用户要的是历史数据还是当前在投状态，不要混淆两者。
+万相台国际分为「报表」和「推广」两个模块。查询前先判断用户要的是历史数据还是当前在投状态，不要混淆两者。
 
 ```
-万相台 AI 无界
+万相台国际
 ├─ 📊 报表（看历史数据复盘）   → report-* 子命令 + charge-summary
 └─ 🚀 推广（看当前在投的计划） → promo-* 子命令
 ```
@@ -375,7 +375,7 @@ scripts/alimama.sh report-campaign --date $DATE --limit 100 --raw \
 
 | 现象 | 原因 | 处理方法 |
 |---|---|---|
-| `doctor` 报未登录或登录失效 | Chrome 没有登录 one.alimama.com | 请用户在 Chrome 中打开 one.alimama.com 登录 |
+| `doctor` 报未登录或登录失效 | Chrome 没有登录 one.alimama.hk | 请用户在 Chrome 中打开 one.alimama.hk 登录 |
 | 提示「子账号需要有权限」或「用于会话的 cookie 异常」 | 当前账号没有万相台权限 | 换用有权限的账号登录 |
 | 提示「没有连上浏览器插件」 | 插件未安装、已停用，或 Chrome 没有打开 | 按照 `extension/README.md` 安装插件；插件每 30 秒检查一次，请稍等后再试 |
 | 提示插件「太旧」或「文件夹不见了」 | 安装的是旧版，或当初加载的文件夹已被删除 | 在 `chrome://extensions` 中移除旧版取数桥插件，再加载本目录的 `extension/unpacked` |

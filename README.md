@@ -1,6 +1,6 @@
 # 天猫国际sycm&alimama-cli
 
-本项目基于 Skill 作者 Rakel 的 [sycm-cli](https://github.com/rakei076/sycm-cli) 和 [alimama-cli](https://github.com/rakei076/alimama-cli) 修改，统一接入生意参谋、万相台香港站、达摩盘、千牛和竞品评价。
+本项目基于 Skill 作者 Rakel 的 [sycm-cli](https://github.com/rakei076/sycm-cli) 和 [alimama-cli](https://github.com/rakei076/alimama-cli) 修改，统一接入生意参谋、万相台国际、达摩盘、千牛和竞品评价。
 
 统一入口为 `scripts/tb.cmd`（Windows）或 `scripts/tb.sh`（macOS/Linux）。安装取数桥国际版见 [取数桥安装说明](extension/README.md)，模块支持情况见 [功能清单](功能清单.md)。
 
@@ -125,11 +125,11 @@ AI 助手生成报告前会先读取该文件夹中的要求；与工具自带�
 
 ## 其他工具
 
-这个包只带了生意参谋。同一套工具还有万相台，要用的时候打开就行，会自动下载装上：
+这个包只带了生意参谋。同一套工具还有万相台国际，要用的时候打开就行，会自动下载装上：
 
 - 看全部工具：`scripts/tb.sh modules`（Windows：`scripts\tb.cmd modules`）
-- 装上并打开万相台：`scripts/tb.sh modules enable alimama`，然后完全退出 AI 助手再打开
-- 也可以直接跟 AI 助手说「打开万相台」，它会先问你，再帮你装上
+- 装上并打开万相台国际：`scripts/tb.sh modules enable alimama`，然后完全退出 AI 助手再打开
+- 也可以直接跟 AI 助手说「打开万相台国际」，它会先问你，再帮你装上
 - 下载不了（没网、公司网络拦了）：按提示在浏览器里下载模块包，再运行 `scripts/tb.sh modules install <模块> <文件>`
 
 ## 协议

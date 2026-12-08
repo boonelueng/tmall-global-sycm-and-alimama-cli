@@ -1,12 +1,12 @@
 ---
 name: shopdata
 version: "1.6.1"
-description: 店铺数据全家桶是一套读取淘宝、天猫店铺数据的工具集，包含生意参谋、达摩盘、千牛、万相台和竞品评价五个工具，借用本机 Chrome 中已登录的后台读取自家店铺数据。可完成日检、周复盘、单品诊断报告（七页网页、45 天量率速方案和执行跟踪表）、同店对标、竞品对比、人群资产体检、人群画像、评价巡检、退款售后、广告报表和竞品评价洞察。全部为只读操作。触发场景：用户提到生意参谋 / sycm / 店铺数据 / 日检 / 周复盘 / 单品诊断 / 这个款为什么卖不动 / 增长方案 / 测款 / 退货归因 / 客服质检 / 达摩盘 / dmp / 人群资产 / 人群画像 / 竞品对比 / 竞品分析 / 同店对标 / 市场机会 / 千牛 / 评价 / 差评 / 退款 / 售后 / 待发货 / 万相台 / 阿里妈妈 / 广告 / 推广 / ROI / 关键词推广 / 人群推广 / 全站推广 / 竞品评价 / 问大家 / 买家秀 / 消费者声音。
+description: 店铺数据全家桶是一套读取淘宝、天猫店铺数据的工具集，包含生意参谋、达摩盘、千牛、万相台国际和竞品评价五个工具，借用本机 Chrome 中已登录的后台读取自家店铺数据。可完成日检、周复盘、单品诊断报告（七页网页、45 天量率速方案和执行跟踪表）、同店对标、竞品对比、人群资产体检、人群画像、评价巡检、退款售后、广告报表和竞品评价洞察。全部为只读操作。触发场景：用户提到生意参谋 / sycm / 店铺数据 / 日检 / 周复盘 / 单品诊断 / 这个款为什么卖不动 / 增长方案 / 测款 / 退货归因 / 客服质检 / 达摩盘 / dmp / 人群资产 / 人群画像 / 竞品对比 / 竞品分析 / 同店对标 / 市场机会 / 千牛 / 评价 / 差评 / 退款 / 售后 / 待发货 / 万相台 / 阿里妈妈 / 广告 / 推广 / ROI / 关键词推广 / 人群推广 / 全站推广 / 竞品评价 / 问大家 / 买家秀 / 消费者声音。
 ---
 
 # 店铺数据全家桶 shopdata
 
-shopdata 是一套读取店铺数据的工具集，包含生意参谋、达摩盘、千牛、万相台和竞品评价五个工具。五个工具共用一个 Python 环境、一个取数桥插件和一个 MCP 服务（shopdata）。
+shopdata 是一套读取店铺数据的工具集，包含生意参谋、达摩盘、千牛、万相台国际和竞品评价五个工具。五个工具共用一个 Python 环境、一个取数桥插件和一个 MCP 服务（shopdata）。
 
 **重要**：下文所有路径都从本包的根目录算起。
 
@@ -17,7 +17,7 @@ shopdata 是一套读取店铺数据的工具集，包含生意参谋、达摩�
 | 店铺大盘、商品、交易、退款、客服；日检、周复盘、测款、退货归因、广告 ROI、客服质检；单品诊断报告 | 生意参谋 | `scripts/sycm.sh` | `tools/sycm.md` |
 | 人群资产体检、人群画像、竞品对比、同店对标报告（达摩盘口径）、单品洞察、竞争店铺、市场榜单 | 达摩盘 | `scripts/dmp.sh` | `tools/dmp.md` |
 | 评价巡检、差评、退款售后、待发货、商品、物流履约、流量诊断 | 千牛 | `scripts/qianniu.sh` | `tools/qianniu.md` |
-| 广告报表、在投计划、单元开关状态、场景大盘、账户余额 | 万相台 | `scripts/alimama.sh` | `tools/alimama.md` |
+| 广告报表、在投计划、单元开关状态、场景大盘、账户余额 | 万相台国际 | `scripts/alimama.sh` | `tools/alimama.md` |
 | 竞品的评价、问大家和买家秀，痛点归因报告（需要买家账号） | 竞品评价 | `scripts/voc.sh` | `tools/voc.md` |
 
 全部功能和对应命令见 `功能清单.md`。在 Windows 上，把 `scripts/<工具>.sh` 换成 `scripts\<工具>.cmd`。已接入 MCP（shopdata）时，使用其中的 doctor、commands、run、guide 工具，`platform` 填 sycm、dmp、qianniu、alimama 或 voc。
@@ -45,7 +45,7 @@ shopdata 是一套读取店铺数据的工具集，包含生意参谋、达摩�
 2. **取生意参谋数据**：运行 `scripts/sycm.sh item-report --item-id <本品ID> --compete reports/竞品对比.json`。默认取最近 14 天，前 7 天和后 7 天对比，约需两三分钟。
 3. **补充证据**：以下数据能取到的都取，结果写进归因的 `evidence` 和 `gaps`。
    - **千牛差评原文**：`scripts/qianniu.sh review-list --product-id <本品ID> --days 30`（追评加 `--feed-type append`）。
-   - **万相台投放情况**：`scripts/alimama.sh promo-units --item <本品ID>` 查看商品在哪些计划中、是否开启；`scripts/alimama.sh report-item --date <开始> --end-date <结束> --search <本品ID>` 查看花费、ROI、点击率和转化率。
+   - **万相台国际投放情况**：`scripts/alimama.sh promo-units --item <本品ID>` 查看商品在哪些计划中、是否开启；`scripts/alimama.sh report-item --date <开始> --end-date <结束> --search <本品ID>` 查看花费、ROI、点击率和转化率。
    - **竞品买家关注点**：使用竞品评价工具（见 `tools/voc.md`）。该工具需要买家账号且运行时间较长，使用前先征得用户同意。
 4. **生成报告**：按 `references/item-report-guide.md` 写分析，运行 `scripts/sycm.sh item-report --analysis <分析文件>` 生成七页网页和执行跟踪表；需要发给他人时加 `--mask`。
 5. **每周复盘**：方案开始后，每周运行 `scripts/sycm.sh item-report --track --analysis <分析文件>`。

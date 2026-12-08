@@ -1,4 +1,4 @@
-"""万相台（one.alimama.com）的会话钩子：csrfId、每个请求的公共参数与浏览器同源头、业务检查。"""
+"""万相台国际（one.alimama.hk）的会话钩子：csrfId、每个请求的公共参数与浏览器同源头、业务检查。"""
 from __future__ import annotations
 
 from ...core.errors import ApiFailed, LoginExpired
@@ -44,5 +44,5 @@ def check_payload(client, payload, resp, label: str) -> None:
     if not isinstance(info, dict):
         return
     if info.get("ok") is False or info.get("errorCode"):
-        raise ApiFailed(f"万相台业务失败 errorCode={info.get('errorCode')}: {info.get('message') or ''}",
+        raise ApiFailed(f"{client.platform.display}业务失败 errorCode={info.get('errorCode')}: {info.get('message') or ''}",
                         endpoint=label, stage="平台返回")

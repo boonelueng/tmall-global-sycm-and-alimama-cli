@@ -1,4 +1,4 @@
-"""万相台 AI 无界 (one.alimama.com) 只读数据查询命令：tb alimama <命令>。
+"""万相台国际 (one.alimama.hk) 只读数据查询命令：tb alimama <命令>。
 
 取数方式与其他平台一样（见 tb/core/transport.py）：浏览器插件优先；Mac 上没装插件就读 Chrome 的 cookie。
 读取接口全是 POST，插件只放行 Platform.bridge_posts 里登记的查询接口。
@@ -12,7 +12,7 @@
     account-balance      账户余额（无日期）
     activity-list        活动列表（日期范围）
     campaign-list        计划列表（日期范围）
-    keyword-effect       关键词效果（日期范围）
+    keyword-effect       推广单元列表（日期范围）
     daily-report         日维度花费汇总
 """
 from __future__ import annotations
@@ -84,7 +84,7 @@ def _api_call(
 ) -> dict[str, Any]:
     """对万相台 API 做一次 POST/GET，返回完整响应。
 
-    path 必须以 `/` 开头（拼到 https://one.alimama.com 后），可以自带查询串（如 ?bizCode=xxx）。
+    path 必须以 `/` 开头（拼到 https://one.alimama.hk 后），可以自带查询串（如 ?bizCode=xxx）。
     所有请求 URL 自动带 bizCode=universalBP 和 csrfId（底座的 build_request 钩子做）。
     write=True 只给 Platform.write_allow 里登记的写接口用，不自动重试。
     """
@@ -120,27 +120,29 @@ LIST_PRESETS: dict[str, dict[str, Any]] = {
         "needs_date": False,
     },
     "campaign-list": {
-        "path": "/report/campaign/findPage.json",
+        "path": "/report/query.json",
         "method": "POST",
-        "body": {"pageNo": 1, "pageSize": 10},
-        "desc": "推广计划列表（已确认可用，返回 campaignId / strategySceneName）",
-        "show": ["campaignId", "strategySceneName", "campaignName", "productLineId"],
+        "body": {},
+        "desc": "列出指定日期范围内的推广计划（计划报表口径）",
+        "show": ["campaignId", "campaignName", "originalSceneName"],
         "needs_date": True,
+        "report_dimension": "campaign",
     },
     "keyword-effect": {
-        "path": "/report/adgroup/findPage.json",
+        "path": "/report/query.json",
         "method": "POST",
-        "body": {"pageNo": 1, "pageSize": 10},
-        "desc": "推广单元列表（未实测，字段名以实际响应为准）",
+        "body": {},
+        "desc": "列出指定日期范围内的推广单元（单元报表口径）",
         "show": ["adgroupId", "adgroupName", "campaignId"],
         "needs_date": True,
+        "report_dimension": "adgroup",
     },
     "daily-report": {
         "path": "/report/chargeSum.json",
         "method": "POST",
         "body": {},
-        "desc": "日维度花费汇总（未实测，可能需要额外参数）",
-        "show": ["date", "chargeFee", "impression", "click"],
+        "desc": "按天查询账户推广花费",
+        "show": ["date", "totalCharge"],
         "needs_date": True,
     },
 }
@@ -164,6 +166,13 @@ def fetch_preset(preset_name: str, *, start_date: str | None = None, end_date: s
                   page_no: int = 1, page_size: int = 10,
                   cookies: dict[str, str] | None = None) -> dict[str, Any]:
     preset = LIST_PRESETS[preset_name]
+    if preset_name == "daily-report":
+        return fetch_daily_charge(start_date, end_date, page_no, page_size, cookies=cookies)
+    if report_dimension := preset.get("report_dimension"):
+        start, end = report_period(start_date, end_date, page_no, page_size)
+        return fetch_report(rpt_type=report_dimension, dimension=report_dimension,
+                            start_date=start.isoformat(), end_date=end.isoformat(),
+                            page_no=page_no, page_size=page_size, cookies=cookies)
     cookies = cookies or load_alimama_cookies()
     if preset_name == "account-balance":
         return cookies.client.get("settlement", preset["path"], raw=True)
@@ -174,7 +183,7 @@ def fetch_preset(preset_name: str, *, start_date: str | None = None, end_date: s
 # ---------- 命令 ----------
 
 def cmd_doctor(args: argparse.Namespace) -> None:
-    print("== tb alimama doctor ==")
+    print("== 万相台国际 · tb alimama doctor ==")
     try:
         cookies = load_alimama_cookies()
         print(f"✓ 读到 {len(cookies)} 个 alimama/taobao 域 cookie" if len(cookies)
@@ -229,6 +238,9 @@ def cmd_preset(args: argparse.Namespace) -> None:
         print(f"# {args.date}{' ~ ' + end if end != args.date else ''}")
 
     d = data.get("data", data) if isinstance(data, dict) else {}
+    if args.preset_name == "activity-list" and d is None:
+        print("（平台返回成功，未提供营销活动列表）")
+        return
     if not isinstance(d, dict):
         print(json.dumps(data, ensure_ascii=False, indent=2))
         return
@@ -320,6 +332,34 @@ def fetch_charge_summary(*, start_date: str, end_date: str,
         "unifyType": "zhai",
     }
     return _api_call("/report/chargeSum.json", body, method="POST", cookies=cookies)
+
+
+def report_period(start_date: str | None, end_date: str | None, page: int, limit: int) -> tuple[date, date]:
+    start_text = start_date or (date.today() - timedelta(days=1)).isoformat()
+    try:
+        start = date.fromisoformat(start_text)
+        end = date.fromisoformat(end_date or start_text)
+    except ValueError as exc:
+        raise TbError("报表日期请使用 YYYY-MM-DD。") from exc
+    if start > end or page < 1 or limit < 1:
+        raise TbError("起始日须早于或等于结束日，页码和每页条数须至少为 1。")
+    return start, end
+
+
+def fetch_daily_charge(start_date: str | None, end_date: str | None, page: int, limit: int,
+                       *, cookies: ClientCookies | None = None) -> dict[str, Any]:
+    start, end = report_period(start_date, end_date, page, limit)
+    count = (end - start).days + 1
+    offset = (page - 1) * limit
+    rows = []
+    for day_offset in range(offset, min(offset + limit, count)):
+        day = (start + timedelta(days=day_offset)).isoformat()
+        payload = fetch_charge_summary(start_date=day, end_date=day, cookies=cookies)
+        totals = payload.get("data")
+        if not isinstance(totals, dict) or "totalCharge" not in totals:
+            raise TbError(f"{ALIMAMA.display}未返回 {day} 的花费总额。", stage="数据检查")
+        rows.append({**totals, "date": day})
+    return {"data": {"count": count, "list": rows}}
 
 
 # ---------- 字段字典 ----------
@@ -549,7 +589,7 @@ def cmd_report(args: argparse.Namespace) -> None:
     rows = d.get("list") or []
     count = d.get("count", 0)
 
-    print(f"# 万相台 - {rpt_info['name']}（维度: {dim}）")
+    print(f"# {ALIMAMA.display} - {rpt_info['name']}（维度: {dim}）")
     print(f"# {args.date} ~ {end}  转化窗口 {args.window} 天  共 {count} 条，本页 {len(rows)}")
 
     if field_list is not None:
@@ -867,7 +907,7 @@ def cmd_promo(args: argparse.Namespace) -> None:
         item_filter = str(item_filter)
         rows = [r for r in rows if _promo_item(r)[0] == item_filter]
 
-    print(f"# 万相台 - {label}（bizCode={biz_code}）")
+    print(f"# {ALIMAMA.display} - {label}（bizCode={biz_code}）")
     print(f"# 当前共 {count} 个计划，本页 {len(rows)}")
     if item_filter:
         print(f"# 按宝贝ID过滤: {item_filter}（命中 {len(rows)} 个计划）")
@@ -1076,7 +1116,7 @@ def cmd_scene_summary(args: argparse.Namespace) -> None:
             print(out)
         return
 
-    print(f"# 万相台 推广场景大盘汇总  {start} ~ {end}"
+    print(f"# {ALIMAMA.display} 推广场景大盘汇总  {start} ~ {end}"
           + ("（实时归因）" if realtime else "（历史归因）"))
     print(f"# 展现量=adPv；三场景之和≈全账户\n")
     for key, label, row, err in results:
@@ -1216,7 +1256,7 @@ def cmd_scene_daily(args: argparse.Namespace) -> None:
         header = "  ".join(f"{field_label(f):>10}" for f in field_list)
     else:
         header = "  ".join(f"{name:>10}" for _, name, _ in SCENE_DAILY_SHOW)
-    print(f"# 万相台 分日详情  {start} ~ {end}（历史归因，转化窗口 {args.window} 天）\n")
+    print(f"# {ALIMAMA.display} 分日详情  {start} ~ {end}（历史归因，转化窗口 {args.window} 天）\n")
     for key, label, rows, total, err in results:
         print(f"━━ {label} ━━")
         if err:
@@ -1257,7 +1297,7 @@ def cmd_charge_summary(args: argparse.Namespace) -> None:
         return
 
     total = d.get("totalCharge", 0) or 0
-    print(f"# 万相台 推广花费汇总")
+    print(f"# {ALIMAMA.display} 推广花费汇总")
     print(f"# 区间: {args.date} ~ {end}（{args.window} 天转化窗口）\n")
 
     # 各场景花费排序
