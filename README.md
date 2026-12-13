@@ -6,6 +6,10 @@
 
 **天猫国际店铺需要使用取数桥国际版。** 在用于取数的 Chrome 中安装并启用国际版，再登录店铺后台。[下载取数桥国际版 1.0.0](extension/packages/taobao-cli-bridge-international-1.0.0.zip)
 
+[五平台体检、脱敏客服报告和离线检查](功能清单.md#体检隐私和客服报告) 已接入统一入口。MCP 工具列表在重新连接后刷新。
+
+本地 Git 检查只作用于启用它的仓库。新克隆且没有自定义钩子的仓库可运行 `git config --local core.hooksPath .githooks`。提交前运行工作目录的离线测试，推送前扫描待推送提交的文件及提交说明，包括中间提交。失败时 Git 会停止操作。已配置其他钩子的仓库请先合并逻辑。手动复核可运行 `scripts\tb.cmd regression` 和 `scripts\tb.cmd privacy`。
+
 ![License](https://img.shields.io/github/license/rakei076/sycm-cli)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Stars](https://img.shields.io/github/stars/rakei076/sycm-cli?style=social)

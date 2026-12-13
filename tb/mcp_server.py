@@ -12,6 +12,8 @@ from __future__ import annotations
 import asyncio
 import os
 import re
+import subprocess
+import uuid
 import sys
 import time
 from pathlib import Path
@@ -215,6 +217,60 @@ def build() -> MCPServer:
             return guides.show(topic)
         except KeyError:
             raise ToolError(f"未找到主题：{topic}。\n{guides.listing()}") from None
+
+    @mcp.tool(description="本机隐私扫描 privacy 或离线回归 regression。均不读取店铺业务数据。")
+    async def checks(action: str = "privacy") -> str:
+        if action not in {"privacy", "regression"}:
+            raise ToolError("请选择 privacy 或 regression。")
+        code, out, err = await execute(tb_argv(action), timeout=180)
+        return deliver("tb "+action, code, out, err, slug=action)
+
+    @mcp.tool(description="五平台只读体检。plan 离线列出项目，quick 检查连接，full 后台取样。"
+                          "quick 和 full 返回任务编号，使用 status 加 job 查询进度。可指定平台、命令列表及样本，不读取聊天正文。")
+    async def health(action: str = "plan", platform: str = "", only: list[str] | None = None,
+                     item_id: str = "", cate_id: str = "", keyword: str = "", campaign: str = "",
+                     account: str = "", browser: str = "", shop: str = "", job: str = "", sycm_date: str = "") -> str:
+        root = state_root() / "health"
+        if action == "status":
+            if not re.fullmatch("[a-f0-9]{32}", job) or not (root / job).is_dir():
+                raise ToolError("未找到体检编号。")
+            folder = root / job
+            report = next(folder.glob("health-*.md"), None)
+            if report and not report.is_symlink():
+                message = report.read_text(encoding="utf8")
+                if "（已结束）" in message:
+                    return str(report)+"\n"+message
+            else:
+                message = "正在启动或等待首项结果。"
+            if (folder / "failed").exists():
+                raise ToolError("任务中断，请核对参数和取数环境。\n"+message)
+            return message
+        if action not in ("plan", "quick", "full") or (action == "quick" and only):
+            raise ToolError("请选择 plan、quick、full 或 status。quick 不接受命令列表。")
+        args = ["health"]
+        if sycm_date:
+            args.append("--sycm-date="+sycm_date)
+        if platform:
+            args += ["--platform", pick(platform)]
+        for name in only or ():
+            args.append("--only="+name)
+        for key, value in (("item-id", item_id), ("cate-id", cate_id), ("keyword", keyword), ("campaign", campaign)):
+            if value:
+                args.append("--"+key+"="+value)
+        if action == "plan":
+            code, out, err = await execute(tb_argv(*args, "--plan"))
+            return deliver("tb health --plan", code, out, err, slug="health")
+        if action == "quick":
+            args.append("--quick")
+        job = uuid.uuid4().hex
+        folder = root / job
+        folder.mkdir(parents=True)
+        env = {**os.environ, "PYTHONUTF8": "1", "TB_ACCOUNT": account, "TB_BROWSER": browser, "TB_SHOP": shop,
+               "TB_HEALTH_JOB": job}
+        subprocess.Popen(tb_argv(*args, "--out-dir", str(folder)), cwd=ROOT, env=env,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return f"体检编号 {job}，用 health 的 status 查询。"
 
     return mcp
 

@@ -1,7 +1,7 @@
 """万相台国际 (one.alimama.hk) 只读数据查询命令：tb alimama <命令>。
 
 取数方式与其他平台一样（见 tb/core/transport.py）：浏览器插件优先；Mac 上没装插件就读 Chrome 的 cookie。
-读取接口全是 POST，插件只放行 Platform.bridge_posts 里登记的查询接口。
+报表与洞察使用只读 POST 和 GET，取数桥按平台限制查询接口和洞察组件。
 请求、登录判断、风控词、护栏（请求数提醒 / 间隔）都在 tb.core 里，这里只放接口清单、参数拼装和输出。
 接口完全反向工程自万相台 onebp 客户端 JS（onebp/merge bundle）。
 查询类命令全部只读。唯一的写操作（按宝贝关停单元）单独放在 promo_off.py，只有私人版带这个文件。
@@ -30,6 +30,7 @@ from ...core import transport
 from ...core.auth import NotLoggedIn
 from ...core.client import Client
 from ...core.errors import TbError
+from . import insight
 from .platform import ALIMAMA, BALANCE_PATH
 
 API_HOST = ALIMAMA.hosts["main"]
@@ -213,6 +214,19 @@ def cmd_api(args: argparse.Namespace) -> None:
         body[k] = v
     data = _api_call(args.path, body, method=args.method, cookies=cookies, referer=args.referer)
     print(json.dumps(data, ensure_ascii=False, indent=2))
+
+
+def cmd_insight(args: argparse.Namespace) -> None:
+    if getattr(args, "page", 1) < 1:
+        raise TbError("页码须至少为 1。")
+    client = load_alimama_cookies().client
+    data = args.insight_fetch(client, **{name: getattr(args, name) for name in args.insight_params})
+    output = json.dumps(data, ensure_ascii=False, indent=2)
+    if args.out:
+        Path(args.out).write_text(output + "\n", encoding="utf-8")
+        print(f"已写入 {args.out}", file=sys.stderr)
+    else:
+        print(output)
 
 
 def cmd_preset(args: argparse.Namespace) -> None:
@@ -1456,6 +1470,47 @@ def build_parser() -> argparse.ArgumentParser:
         sub.add_argument("--out", help="输出到文件")
         _add_fields_group(sub)
         sub.set_defaults(func=cmd_report, rpt_type=rpt)
+
+    global_insight = sp.add_parser("insight-global-channels", help="全域洞察：近 7 天经营总览、渠道明细和新老客成交")
+    goods_insight = sp.add_parser("insight-shop-goods", help="全店货品洞察：近 7 天货品阶段与类目成交结构")
+    crowd_insight = sp.add_parser("insight-crowd-list", help="人群管理：读取本账号的人群列表")
+    power_insight = sp.add_parser("insight-crowd-power", help="人群洞察：人群资产本店与同行概览和分层")
+    scene_insight = sp.add_parser("insight-scene-channels", help="场景洞察：场景组合结构和渠道覆盖")
+    grass_insight = sp.add_parser("insight-grass-effect", help="种草效应：30 天归因下按天和场景对比末次点击")
+    item_insight = sp.add_parser("insight-item-channels", help="单品洞察：付费与免费流量、成长诊断和推广计划")
+    keyword_insight = sp.add_parser("insight-keyword-traffic", help="关键词流量解析：相关词、搜索和竞争指数、市场出价")
+    trends_insight = sp.add_parser("insight-keyword-trends", help="趋势速递：热点话题、机会类目和流量规模")
+    events_insight = sp.add_parser("insight-industry-events", help="行业解析：未来 30 天重要行业活动节点")
+    competition_insight = sp.add_parser("insight-keyword-competition", help="竞争解析：关键词市场渗透率与同行对标")
+    for command, fetch, params in (
+        (global_insight, insight.global_channels, ("end_date",)),
+        (goods_insight, insight.shop_goods, ("end_date", "page", "limit")),
+        (crowd_insight, insight.saved_crowds, ("page", "limit")),
+        (power_insight, insight.crowd_power, ()),
+        (scene_insight, insight.scene_channels, ("start_date", "end_date")),
+        (grass_insight, insight.grass_effect, ("start_date", "end_date")),
+        (item_insight, insight.item_channels, ("item_id", "page", "limit")),
+        (keyword_insight, insight.keyword_traffic, ("keyword", "limit")),
+        (trends_insight, insight.keyword_trends, ("limit",)),
+        (events_insight, insight.industry_events, ()),
+        (competition_insight, insight.keyword_competition, ("cate_id", "end_date")),
+    ):
+        command.add_argument("--out", type=Path, help="保存为 JSON")
+        command.set_defaults(func=cmd_insight, insight_fetch=fetch, insight_params=params)
+    for command in (global_insight, goods_insight, competition_insight):
+        command.add_argument("--end-date", type=date.fromisoformat, help="7 天区间的结束日，默认平台最新可用日期")
+    for command in (scene_insight, grass_insight):
+        command.add_argument("--date", dest="start_date", type=date.fromisoformat)
+        command.add_argument("--end-date", type=date.fromisoformat)
+    item_insight.add_argument("--item-id", required=True, help="本店商品 ID")
+    competition_insight.add_argument("--cate-id", required=True, type=int, help="竞争解析页面的二级类目 ID")
+    keyword_insight.add_argument("keyword", help="要查询的关键词")
+    for command in (keyword_insight, trends_insight):
+        command.add_argument("--limit", type=int, choices=range(1, 1001), metavar="1-1000",
+                             help="最多输出的条数，默认保留本次查询返回的全部条目")
+    for command in (goods_insight, crowd_insight, item_insight):
+        command.add_argument("--page", type=int, default=1)
+        command.add_argument("--limit", type=int, choices=range(1, 21), default=10, metavar="1-20")
 
     for name, preset in LIST_PRESETS.items():
         sub = sp.add_parser(name, help=preset["desc"])

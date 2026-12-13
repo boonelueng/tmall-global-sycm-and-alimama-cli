@@ -11,7 +11,7 @@ BALANCE_PATH = "/settleAccount/account/getRealBalance.json"
 ALIMAMA = Platform(
     name="alimama",
     display="万相台国际",
-    hosts={"main": HOST, "settlement": "https://stlacct.alimama.hk"},
+    hosts={"main": HOST, "settlement": "https://stlacct.alimama.hk", "insight": "https://dmp-gateway.alimama.hk"},
     login_page=HOME,
     launch_url=HOME,
     login_cookies=("cookie2", "unb"),
@@ -34,6 +34,8 @@ ALIMAMA = Platform(
         "/member/checkAccess.json", "/report/chargeSum.json", "/report/query.json",
         "/campaign/horizontal/findPage.json", "/adgroup/horizontal/findPage.json",
         "/activity/getActivityList.json",
+        "/bidword/suggest/kr/list.json",
+        "/cube/triggerDynamicModule.json",
     ),
     prepare=session.prepare,
     build_request=session.build_request,

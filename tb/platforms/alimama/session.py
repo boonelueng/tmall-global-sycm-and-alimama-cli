@@ -36,6 +36,8 @@ def build_request(client, host: str, path: str, params: dict):
     query = dict(params)
     query.setdefault("bizCode", BIZ_CODE)
     query.setdefault("csrfId", client.state["csrf"])
+    if host == "insight":
+        query["_csrf"] = client.state["csrf"]
     return client.platform.hosts[host] + path, query, _headers(client)
 
 

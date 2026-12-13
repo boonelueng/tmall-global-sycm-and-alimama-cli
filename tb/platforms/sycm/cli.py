@@ -1520,7 +1520,7 @@ def cmd_detail(args: argparse.Namespace) -> None:
         print(f"[{ts}] {arrow} {speaker}: {msg}")
 
 
-def cmd_fetch_recent(args: argparse.Namespace) -> None:
+def fetch_recent(args: argparse.Namespace) -> dict:
     """主力命令：拉某日前 N 个会话 + 完整内容，输出一份 JSON 报告。"""
     cookies = load_taobao_cookies()
 
@@ -1540,7 +1540,7 @@ def cmd_fetch_recent(args: argparse.Namespace) -> None:
             data_id = f"{r['dateId']}_{r['sellerId']}_{r['accountId']}_{r['buyerId']}"
         except KeyError:
             continue
-        print(f"[2/3] [{i}/{len(rows)}] 拉详情 {r.get('buyerNick')} ↔ {r.get('psnNickName')}", file=sys.stderr)
+        print(f"[2/3] [{i}/{len(rows)}] 读取会话详情", file=sys.stderr)
         messages = fetch_chat_detail_all_pages(data_id, cookies)
         sessions.append({
             "meta": {
@@ -1565,6 +1565,11 @@ def cmd_fetch_recent(args: argparse.Namespace) -> None:
     }
 
     print("[3/3] 完成。", file=sys.stderr)
+    return out
+
+
+def cmd_fetch_recent(args: argparse.Namespace) -> None:
+    out = fetch_recent(args)
 
     if args.out:
         Path(args.out).write_text(json.dumps(out, ensure_ascii=False, indent=2))
@@ -1605,6 +1610,9 @@ def build_parser() -> argparse.ArgumentParser:
     fr.add_argument("--limit", type=int, default=5, help="拉前 N 个会话 (默认 5)")
     fr.add_argument("--out", help="输出到文件 (默认 stdout)")
     fr.set_defaults(func=cmd_fetch_recent)
+
+    from . import chat_report
+    chat_report.register(sp, fetch_recent)
 
     ap = sp.add_parser("api", help="通用接口探测：tb sycm api <path> --param k=v ...")
     ap.add_argument("path", help='接口路径，如 "/cc/item/isAuth.json" 或 "ww/consultation/detail/list"')

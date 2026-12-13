@@ -60,11 +60,15 @@ const SITES = {
     COOKIES: [],
   },
   "https://one.alimama.hk/index.html": {
-    ALLOWED: [/^https:\/\/stlacct\.alimama\.hk\/settleAccount\/account\/getRealBalance\.json(?:\?|$)/],
+    ALLOWED: [
+      /^https:\/\/stlacct\.alimama\.hk\/settleAccount\/account\/getRealBalance\.json(?:\?|$)/,
+      /^https:\/\/dmp-gateway\.alimama\.hk\/api\/(?:latestDay|shop\/benchmark\/list\/dmp|universal\/roi\/(?:dashboard|channel\/list|crowd\/dashboard)|goods\/(?:shop\/gmv\/structure|cate\/universal\/roi\/list)|dmp\/crowd)(?:\?|$)/,
+      /^https:\/\/dmp-gateway\.alimama\.hk\/api\/(?:assert\/insight\/(?:latest\/day|power(?:\/level)?)|shop\/mta\/(?:benchmark\/list|analysis\/structure|channel\/list)|mta\/(?:period|scene)|goods\/(?:benchmark\/list|analysis\/(?:flow\/performance|grow\/diagnose|campaign\/(?:overview|list))))(?:\?|$)/,
+    ],
     WRITE: /(^|\/)(add|create|update|delete|modify|save|remove|pause|start|stop|submit|set|cancel)([A-Z_./]|$)/,
     POSTS: ["/member/checkAccess.json", "/report/chargeSum.json", "/report/query.json",
             "/campaign/horizontal/findPage.json", "/adgroup/horizontal/findPage.json",
-            "/activity/getActivityList.json"],
+            "/activity/getActivityList.json", "/bidword/suggest/kr/list.json"],
     REFERRER: "https://one.alimama.hk/index.html",
     XSRF: "XSRF-TOKEN",
     COOKIES: [],
@@ -93,6 +97,25 @@ function allowed(job) {
   let u;
   try { u = new URL(job.url); } catch (_) { return false; }
   if (job.method === "POST") {
+    // 组件接口可执行多种操作，只允许已核实的固定洞察查询。
+    if (job.launch === "https://one.alimama.hk/index.html" && u.pathname === "/cube/triggerDynamicModule.json") {
+      if (u.origin !== "https://one.alimama.hk" || typeof job.body !== "string" || job.body.length > 500) return false;
+      try {
+        const { moduleId, bizCode, params, ...rest } = JSON.parse(job.body);
+        if (Object.keys(rest).length || !params || Array.isArray(params)
+            || typeof params !== "object" || u.searchParams.get("bizCode") !== bizCode) return false;
+        if (moduleId === 1733) return bizCode === "universalBP" && Object.keys(params).length === 0;
+        if (moduleId === 5686) {
+          const { catelv2Id, wordType, dataType, startTime, endTime, ...other } = params;
+          const day = /^\d{4}-\d{2}-\d{2}$/;
+          return bizCode === "universalBP" && !Object.keys(other).length && Number.isSafeInteger(catelv2Id)
+            && catelv2Id > 0 && dataType === 1 && wordType === "E"
+            && typeof startTime === "string" && typeof endTime === "string" && day.test(startTime) && day.test(endTime);
+        }
+        return moduleId === 6687 && bizCode === "onebpSearch" && Object.keys(params).length === 2
+          && params.bizCode === bizCode && params.tab === "member_item_search";
+      } catch (_) { return false; }
+    }
     // 域名只能是发射台本身，或这个平台登记过的接口域名（如达摩盘的广告网关）；路径逐个登记
     const host = u.origin === new URL(job.launch).origin || (site.ALLOWED || []).some((re) => re.test(job.url));
     return !!site.POSTS && host && typeof job.body === "string" && job.body.length <= 200000

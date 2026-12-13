@@ -58,6 +58,7 @@ def main(argv: list[str] | None = None) -> int:
         from .core import modules
         print("用法：tb <平台> <命令...>    例：tb sycm doctor\n已打开的工具：" + "、".join(modules.enabled())
               + "\n打开 / 关闭工具：tb modules\n检查插件：tb plugin"
+              "\n五平台体检：tb health\n隐私扫描：tb privacy\n离线回归：tb regression\n客服质检：tb sycm chat-report"
               "\n给 AI 客户端用的 MCP 服务：tb mcp\n切换账号：tb account（读取指定账号的数据：tb --account <账号名称> <平台> <命令>）"
               "\n指定店铺（一个账号可查看多个店铺时）：tb --shop <店铺编号> <平台> <命令>"
               "\n几个浏览器都装了取数桥时指定用哪个：tb --browser <账号名或插件编号> <平台> <命令>（按工具记住，tb browser 查看）"
@@ -71,6 +72,8 @@ def main(argv: list[str] | None = None) -> int:
     if argv[0] == "log":
         from .core import runlog
         return runlog.main(argv[1:])
+    if argv[0] in ("health", "privacy", "regression"):
+        return importlib.import_module("tb." + argv[0]).main(argv[1:])
     if argv[0] == "guide":
         from .core import guides
         return guides.main(argv[1:])

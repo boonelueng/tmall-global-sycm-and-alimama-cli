@@ -51,7 +51,7 @@ def monitor(client, args, dates):
     return {"kind": args.kind, "periods": dates, "pager": data["pager"], "rows": rows}
 
 
-def main(argv=None):
+def build_parser():
     parser = argparse.ArgumentParser(prog="tb dmp", description="达摩盘只读竞争分析")
     sub = parser.add_subparsers(dest="command", required=True)
     doctor = sub.add_parser("doctor", help="验证登录和竞争店铺查询")
@@ -77,6 +77,11 @@ def main(argv=None):
     profile.add_argument("--tag-id", type=int, action="append", help="指定标签，可重复；默认使用本组看板标签")
     profile.add_argument("--compare-all", action="store_true", help="附同标签的全网分布")
     profile.add_argument("--out", type=Path, help="将 JSON 写入指定文件")
+    return parser
+
+
+def main(argv=None):
+    parser = build_parser()
     args = parser.parse_args(argv)
     if getattr(args, "page", 1) < 1:
         parser.error("--page 必须至少为 1")

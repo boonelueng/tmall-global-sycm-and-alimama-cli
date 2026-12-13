@@ -59,13 +59,18 @@ def find_installed(ids: frozenset[str] = EXTENSION_IDS, roots: list[tuple[str, P
             for ext_id in ids:
                 entry = settings.get(ext_id) if isinstance(settings, dict) else None
                 key = (browser, prefs.parent.name, ext_id)
-                if not isinstance(entry, dict) or key in found:
+                if not isinstance(entry, dict):
                     continue
                 raw = entry.get("path")
+                previous = found.get(key)
+                # 部分 Chrome 资料在 Secure Preferences 中只有空记录，另一个文件可能有加载路径。
+                if previous and (previous.path or not raw):
+                    continue
                 folder = None
                 if raw:   # 手动加载的是绝对路径；商店安装的是「ID/版本」，在资料目录的 Extensions 下
                     folder = Path(raw) if Path(raw).is_absolute() else prefs.parent / "Extensions" / raw
-                enabled = not entry.get("disable_reasons") and entry.get("state", 1) != 0
+                enabled = (not entry.get("disable_reasons") and entry.get("state", 1) != 0
+                           and (previous is None or previous.enabled))
                 found[key] = Installed(browser, prefs.parent.name, str(folder) if folder else None, enabled,
                                        _manifest_version(folder) if folder else None)
     return list(found.values())
@@ -80,10 +85,10 @@ def status(found: list[Installed]) -> tuple[bool, str]:
         return False, "这台电脑的 Chrome / Edge 里还没装取数桥插件。安装方法见 extension/README.md（约 2 分钟，装一次所有工具共用）。"
     x = found[0]
     where = f"{x.browser} · {x.profile}"
-    if x.path and x.version is None:
-        return False, (f"取数桥插件（{where}）当初加载的文件夹不见了：{x.path}。"
-                       "在 chrome://extensions 移除它，再加载本工具自带的 extension/unpacked。")
     if not x.enabled:
         return False, f"取数桥插件（{where}）被停用了：在 chrome://extensions 里把它的开关打开。"
-    return False, (f"取数桥插件（{where}）版本是 {x.version or '旧版'}，需要 {MIN_EXTENSION_VERSION} 以上："
+    if not x.version:
+        return False, (f"取数桥插件（{where}）的安装记录未能确认版本，请以实际连接时报告的版本为准。"
+                       "如果连接成功，无需重装。")
+    return False, (f"取数桥插件（{where}）版本是 {x.version}，需要 {MIN_EXTENSION_VERSION} 以上："
                    "在 chrome://extensions 移除旧的，再加载本工具自带的 extension/unpacked。")

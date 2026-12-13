@@ -108,7 +108,7 @@ def batch_questions(client, args):
     return {"products": products, "topic_counts": counts}
 
 
-def main(argv=None):
+def build_parser():
     parser = argparse.ArgumentParser(prog="tb voc", description="淘宝商品公开评价，只读")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("doctor", help="检查取数桥和淘宝登录状态")
@@ -127,6 +127,11 @@ def main(argv=None):
         command.add_argument("--page", type=int, default=1)
         command.add_argument("--page-size", type=int, choices=range(1, 21), default=20, metavar="1-20")
         command.add_argument("--out", type=Path, help="保存为 JSON")
+    return parser
+
+
+def main(argv=None):
+    parser = build_parser()
     args = parser.parse_args(argv)
     if args.command in ("reviews", "questions") and (
         not args.item_id.isascii() or not args.item_id.isdecimal() or args.page < 1

@@ -140,7 +140,7 @@ def overdue_shipments(client, page):
             "status": "overdue_unshipped", "orders": orders}
 
 
-def main(argv=None):
+def build_parser():
     parser = argparse.ArgumentParser(prog="tb qianniu", description="千牛只读取数")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("doctor", help="检查浏览器登录和店铺接口")
@@ -165,6 +165,11 @@ def main(argv=None):
     overdue = sub.add_parser("logistics-pay-consign-timeout", help="查询一页超时未发货订单")
     overdue.add_argument("--page", type=int, default=1)
     overdue.add_argument("--out", type=Path, help="保存为 JSON")
+    return parser
+
+
+def main(argv=None):
+    parser = build_parser()
     args = parser.parse_args(argv)
     if args.command == "logistics-pay-consign-timeout" and args.page < 1:
         parser.error("页码须至少为 1")

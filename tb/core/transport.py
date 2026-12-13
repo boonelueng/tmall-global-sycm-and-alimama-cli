@@ -173,7 +173,7 @@ def make_client(plat: Platform) -> Client:
         _seen_marker().write_text("1")
     except OSError:
         pass
-    print(f"已连上浏览器插件，通过你的浏览器取数（用的是浏览器里已登录的{plat.display}）。", file=sys.stderr)
+    print(f"已连上浏览器插件（取数桥 {got}），通过你的浏览器取数（用的是浏览器里已登录的{plat.display}）。", file=sys.stderr)
     runlog.event("connect", platform=plat.name, mode="extension", extension=got, port=server.port)
     client = Client(plat, cookies={}, session=bridge.BridgeSession(server))
     client._bridge_server = server  # 进程结束时随之关闭
