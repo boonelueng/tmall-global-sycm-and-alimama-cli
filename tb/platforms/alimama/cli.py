@@ -30,7 +30,7 @@ from ...core import transport
 from ...core.auth import NotLoggedIn
 from ...core.client import Client
 from ...core.errors import TbError
-from . import insight
+from . import explore, insight
 from .platform import ALIMAMA, BALANCE_PATH
 
 API_HOST = ALIMAMA.hosts["main"]
@@ -214,6 +214,20 @@ def cmd_api(args: argparse.Namespace) -> None:
         body[k] = v
     data = _api_call(args.path, body, method=args.method, cookies=cookies, referer=args.referer)
     print(json.dumps(data, ensure_ascii=False, indent=2))
+
+
+def creative_assets(client, start_date, end_date, page, limit):
+    start, end = insight.date_range(start_date, end_date, explore.today(), 7) if end_date else (
+        insight.date_range(start_date, None, explore.today() - timedelta(days=1), 7))
+    report = fetch_report(rpt_type="creative", dimension="creative", start_date=start, end_date=end,
+                          page_no=page, page_size=limit, cookies=ClientCookies(client))
+    data = report.get("data") if isinstance(report, dict) else None
+    records = explore.rows(data.get("list") if isinstance(data, dict) else None, "创意素材")
+    fields = ("creativeId creativeName creativeType creativeFormat creativeSize creativeImagePath creativeVedioPath "
+              "itemLongImgUrl itemVideos promotionId promotionName scene1Name campaignId adgroupId charge adPv "
+              "click ctr alipayInshopAmt roi")
+    return {"date": start, "end_date": end, "page": page, "total": data.get("count"),
+            "items": explore.select(records, fields)}
 
 
 def cmd_insight(args: argparse.Namespace) -> None:
@@ -1471,6 +1485,17 @@ def build_parser() -> argparse.ArgumentParser:
         _add_fields_group(sub)
         sub.set_defaults(func=cmd_report, rpt_type=rpt)
 
+    forecast = sp.add_parser("insight-industry-forecast", help="行业分时和分天付费展现指数及预测")
+    history = sp.add_parser("insight-keyword-history", help="关键词 30 天市场均价和指数、7 天价格分布")
+    rank = sp.add_parser("insight-market-rank", help="店铺在类目中的排名比例和四类词渗透率")
+    rivals = sp.add_parser("insight-competitors", help="竞争商品跟投页的本店商品、流入和流出竞品榜")
+    creative = sp.add_parser("insight-creative-assets", help="创意素材链接和推广表现")
+    attribution = sp.add_parser("insight-attribution", help="按渠道比较末次点击和多触点归因")
+    forecast.add_argument("--category", type=int, help="一级类目 ID，默认使用页面首项")
+    history.add_argument("keyword", help="查询一个关键词")
+    history.add_argument("--category", type=int, help="匹配类目 ID，默认使用页面首项")
+    history.add_argument("--end-date", type=date.fromisoformat, help="趋势结束日，默认昨天")
+    rivals.add_argument("--item-id", type=int, help="本店商品 ID，默认取榜单首项")
     global_insight = sp.add_parser("insight-global-channels", help="全域洞察：近 7 天经营总览、渠道明细和新老客成交")
     goods_insight = sp.add_parser("insight-shop-goods", help="全店货品洞察：近 7 天货品阶段与类目成交结构")
     crowd_insight = sp.add_parser("insight-crowd-list", help="人群管理：读取本账号的人群列表")
@@ -1483,6 +1508,12 @@ def build_parser() -> argparse.ArgumentParser:
     events_insight = sp.add_parser("insight-industry-events", help="行业解析：未来 30 天重要行业活动节点")
     competition_insight = sp.add_parser("insight-keyword-competition", help="竞争解析：关键词市场渗透率与同行对标")
     for command, fetch, params in (
+        (forecast, explore.forecast, ("category",)),
+        (history, explore.keyword_history, ("keyword", "category", "end_date")),
+        (rank, explore.market_rank, ("cate_id", "end_date")),
+        (rivals, explore.competitors, ("cate_id", "end_date", "item_id")),
+        (creative, creative_assets, ("start_date", "end_date", "page", "limit")),
+        (attribution, explore.attribution, ("end_date",)),
         (global_insight, insight.global_channels, ("end_date",)),
         (goods_insight, insight.shop_goods, ("end_date", "page", "limit")),
         (crowd_insight, insight.saved_crowds, ("page", "limit")),
@@ -1497,18 +1528,19 @@ def build_parser() -> argparse.ArgumentParser:
     ):
         command.add_argument("--out", type=Path, help="保存为 JSON")
         command.set_defaults(func=cmd_insight, insight_fetch=fetch, insight_params=params)
-    for command in (global_insight, goods_insight, competition_insight):
+    for command in (global_insight, goods_insight, competition_insight, rank, rivals, attribution):
         command.add_argument("--end-date", type=date.fromisoformat, help="7 天区间的结束日，默认平台最新可用日期")
-    for command in (scene_insight, grass_insight):
+    for command in (scene_insight, grass_insight, creative):
         command.add_argument("--date", dest="start_date", type=date.fromisoformat)
         command.add_argument("--end-date", type=date.fromisoformat)
     item_insight.add_argument("--item-id", required=True, help="本店商品 ID")
-    competition_insight.add_argument("--cate-id", required=True, type=int, help="竞争解析页面的二级类目 ID")
+    for command in (competition_insight, rank, rivals):
+        command.add_argument("--cate-id", required=True, type=int, help="竞争解析页面的二级类目 ID")
     keyword_insight.add_argument("keyword", help="要查询的关键词")
     for command in (keyword_insight, trends_insight):
         command.add_argument("--limit", type=int, choices=range(1, 1001), metavar="1-1000",
                              help="最多输出的条数，默认保留本次查询返回的全部条目")
-    for command in (goods_insight, crowd_insight, item_insight):
+    for command in (goods_insight, crowd_insight, item_insight, creative):
         command.add_argument("--page", type=int, default=1)
         command.add_argument("--limit", type=int, choices=range(1, 21), default=10, metavar="1-20")
 

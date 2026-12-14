@@ -24,28 +24,64 @@ def shop_context(client):
     return {"shop_id": str(shop_id), "shop_name": user.get("nickname")}, dict(query, _csrf=csrf, csrfId=csrf)
 
 
-def assets(client, args):
+def asset_context(client, args, part):
     shop, query = shop_context(client)
     ranges = client.get(HOST, "/api_2/asset/dateRange", query)
-    overview = next((part for part in ranges if part.get("partName") == "overview"), None)
+    overview = next((row for row in ranges if row.get("partName") == part), None)
     if not overview:
         raise TbError("达摩盘未返回资产数据的可选日期。", stage="数据检查")
     first, latest = date.fromisoformat(overview["minDate"]), date.fromisoformat(overview["maxDate"])
     end = args.end_date or latest
-    start = args.date or max(first, end - timedelta(days=6))
-    if not first <= start <= end <= latest:
+    if not first <= end <= latest:
         raise TbError(f"资产分析支持 {first} 至 {latest}，请检查日期。")
     benchmarks = client.get(HOST, "/api_2/shop/benchmark/list", query).get("list") or []
     benchmark = next((row for row in benchmarks if row.get("peerType") == 1), None)
     if not benchmark:
         raise TbError("达摩盘没有为当前店铺返回同行对标配置。", stage="数据检查")
-    filters = dict(query, endDate=end.isoformat(), benchmarkId=benchmark["benchmarkId"], peerType=1)
+    return shop, first, end, dict(query, endDate=end.isoformat(), benchmarkId=benchmark["benchmarkId"])
+
+
+def assets(client, args):
+    shop, first, end, query = asset_context(client, args, "overview")
+    start = args.date or max(first, end - timedelta(days=6))
+    if not first <= start <= end:
+        raise TbError(f"资产分析起始日期须在 {first} 至 {end}。")
+    filters = dict(query, peerType=1)
     period = dict(filters, startDate=start.isoformat())
     return {"shop": shop, "date": start.isoformat(), "end_date": end.isoformat(),
             "overview": client.get(HOST, "/api_2/asset/overview", period),
             "trend": client.get(HOST, "/api_2/asset/shopAssetTrend", period),
             "transfer": client.get(HOST, "/api_2/asset/transfer/overview", filters),
             "channel_increase": client.get(HOST, "/api_2/asset/channelIncrease", filters)}
+
+
+def transfer(client, args):
+    shop, _, end, query = asset_context(client, args, "transfer")
+    sources = ("新增", "潜客", "访问", "兴趣", "首购", "复购")
+    result = {"shop": shop, "date": (end - timedelta(days=29)).isoformat(), "end_date": end.isoformat(),
+              "transfers": [], "deepen_rates": []}
+    for level, source in enumerate(sources):
+        data = client.get(HOST, "/api_2/asset/transfer", dict(query, peerType=1, flowType=1, levelId=level))
+        records = data.get("transerList") if isinstance(data, dict) else None
+        if not isinstance(records, list):
+            raise TbError("达摩盘未返回人群流转明细。", stage="数据检查")
+        result["deepen_rates"].append({"source": source, "shop": data.get("deepenRate"),
+                                      "peer": data.get("deepenRatePeer")})
+        for row in records:
+            fields = ("initState", "finalState", "levelId", "levelName", "uv", "uvPeer", "uvRate", "uvRatePeer")
+            result["transfers"].append(dict(source=source, **{k: row[k] for k in fields if k in row}))
+    return result
+
+
+def peer_exchange(client, args):
+    shop, _, end, query = asset_context(client, args, "flow")
+    result = {"shop": shop, "date": (end - timedelta(days=29)).isoformat(), "end_date": end.isoformat()}
+    for flow, field in ((1, "inflow"), (2, "outflow")):
+        data = client.get(HOST, "/api_2/asset/peer/exchange", dict(query, flowType=flow, periodType=1))
+        if not isinstance(data, list):
+            raise TbError("达摩盘未返回竞店流入流出榜。", stage="数据检查")
+        result[field] = [{k: row[k] for k in ("memberName", "assetValue", "flowRank") if k in row} for row in data]
+    return result
 
 
 def select_people(options, crowd_info=None):

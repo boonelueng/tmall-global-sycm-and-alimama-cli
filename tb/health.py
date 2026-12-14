@@ -25,7 +25,8 @@ SPECIAL = {
     "detail": "默认不读取聊天正文",
 }
 COLLECTIONS = ("dataSource", "rows", "list", "records", "items", "orders", "reviews", "questions",
-               "resultList", "units", "crowds", "levels", "keywords", "topics", "events", "channels", "sessions")
+               "resultList", "units", "crowds", "levels", "keywords", "topics", "events", "channels", "sessions",
+               "daily", "ranking", "last_click", "transfers")
 
 
 def catalog(platform):
@@ -47,17 +48,23 @@ def sample(platform, name, parser, hints):
     if "--limit" in options:
         args += ["--limit", "3"]
     if "--page-size" in options:
-        args += ["--page-size", "3"]
+        args += ["--page-size", "1" if name == "competition-channels" else "3"]
     if "--max-pages" in options:
         args += ["--max-pages", "1"]
-    if name in ("item-search", "insight-keyword-traffic", "search"):
+    if name in ("item-search", "insight-keyword-traffic", "insight-keyword-history", "search"):
         word = hints.get("keyword") or (hints.get("item_id") if name == "item-search" else None)
         if not word:
             return [], "缺少 --keyword"
         args += [word]
     for key in ("item-id", "cate-id", "campaign"):
+        if key == "item-id" and name == "competition-detect" and not hints.get("item_id"):
+            continue
+        if key == "item-id" and name == "insight-competitors":
+            continue  # 采用所选类目的榜首，其他模块取到的商品可能属于不同类目
         if "--"+key in options and not (platform == "qianniu" and name == "item-list"):
             value = hints.get(key.replace("-", "_"))
+            if name == "market-rank" and key == "cate-id":
+                value = hints.get("market_cate_id") or value
             if not value:
                 return [], "缺少 --"+key
             args += ["--"+key, value]
@@ -73,6 +80,10 @@ def measure(value):
             return 0
         if "products" in value and "topic_counts" in value:
             return sum(len(p.get("questions", [])) for p in value["products"])
+        if "overview" in value and "detail" in value and value.get("has_data") is False:
+            return 0
+        if "inflow" in value and "outflow" in value and "items" not in value:
+            return len(value["inflow"]) + len(value["outflow"])
         for key in COLLECTIONS:
             if isinstance(value.get(key), list):
                 return len(value[key])
@@ -176,6 +187,7 @@ def run(argv):
     p.add_argument("--quick", action="store_true", help="只做各平台连接检查")
     p.add_argument("--only", action="append", help="仅检查指定命令，可重复，自动先检查连接")
     p.add_argument("--keyword")
+    p.add_argument("--market-cate-id", help="生意参谋市场排行用叶子类目，优先于 --cate-id")
     p.add_argument("--sycm-date", type=date.fromisoformat, help="生意参谋单日样本日期")
     for key in ("item-id", "cate-id", "campaign"):
         p.add_argument("--"+key)
@@ -185,7 +197,7 @@ def run(argv):
     hints = vars(a).copy()
     if a.sycm_date:
         hints["sycm_date"] = a.sycm_date.isoformat()
-    for k in ("item_id", "cate_id", "campaign"):
+    for k in ("item_id", "cate_id", "market_cate_id", "campaign"):
         if hints[k] is not None and not re.fullmatch("[1-9][0-9]*", hints[k]):
             p.error(k+" 必须为正整数")
     if a.keyword is not None and (not a.keyword.strip() or a.keyword.startswith("-")):

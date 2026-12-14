@@ -1625,6 +1625,8 @@ def build_parser() -> argparse.ArgumentParser:
     mn.add_argument("--raw", action="store_true", help="输出结构化 JSON")
     mn.add_argument("--out", help="写入文件")
     mn.set_defaults(func=cmd_menu)
+    from . import business
+    business.register(sp)
 
     from . import item as sycm_item
     sycm_item.register(sp, yesterday)

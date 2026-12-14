@@ -97,15 +97,72 @@ function allowed(job) {
   let u;
   try { u = new URL(job.url); } catch (_) { return false; }
   if (job.method === "POST") {
+    // 打爆路径仅对比一件参考成功品，双方使用相同的阶段日期。
+    if (u.pathname === "/api_2/goods/grow/comparison/key/indicators") {
+      if (job.launch !== "https://dmp.taobao.com/robots.txt" || u.origin !== "https://dmp.taobao.com"
+          || u.searchParams.get("bizCode") !== "dmp" || typeof job.body !== "string" || job.body.length > 350) return false;
+      try {
+        const {itemId, succItemIds, startDate, endDate, succStartDate, succEndDate, ...extra} = JSON.parse(job.body);
+        const day = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+        return !Object.keys(extra).length && Number.isSafeInteger(itemId) && itemId > 0
+          && Array.isArray(succItemIds) && succItemIds.length === 1 && typeof succItemIds[0] === "string"
+          && /^[1-9]\d{0,15}$/.test(succItemIds[0]) && day(startDate) && day(endDate)
+          && startDate <= endDate && startDate === succStartDate && endDate === succEndDate;
+      } catch (_) { return false; }
+    }
+    // 达摩盘市场机会，仅放行页面的近七天只读条件。
+    if (job.launch === "https://dmp.taobao.com/robots.txt" && u.pathname.startsWith("/api/subdivide/market/")) {
+      if (u.origin !== "https://dmp.advgateway.taobao.com" || u.searchParams.get("bizCode") !== "dmp"
+          || typeof job.body !== "string" || job.body.length > 300) return false;
+      try {
+        const {cateId, periodType, date, ...extra} = JSON.parse(job.body);
+        if (typeof cateId !== "string" || !/^[1-9]\d{0,15}$/.test(cateId) || periodType !== "1"
+            || typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+        const size = Object.keys(extra).length;
+        if (u.pathname === "/api/subdivide/market/overview") return size === 0;
+        if (u.pathname === "/api/subdivide/market/item/growth")
+          return size === 1 && Number.isSafeInteger(extra.propertyId) && extra.propertyId > 0;
+        return u.pathname === "/api/subdivide/market/item/track/list" && size === 1
+          && ["SHOP", "CATE"].includes(extra.chanceCode);
+      } catch (_) { return false; }
+    }
     // 组件接口可执行多种操作，只允许已核实的固定洞察查询。
     if (job.launch === "https://one.alimama.hk/index.html" && u.pathname === "/cube/triggerDynamicModule.json") {
-      if (u.origin !== "https://one.alimama.hk" || typeof job.body !== "string" || job.body.length > 500) return false;
+      if (u.origin !== "https://one.alimama.hk" || typeof job.body !== "string" || job.body.length > 1100) return false;
       try {
         const { moduleId, bizCode, params, ...rest } = JSON.parse(job.body);
         if (Object.keys(rest).length || !params || Array.isArray(params)
             || typeof params !== "object" || u.searchParams.get("bizCode") !== bizCode) return false;
         if (moduleId === 1733) return bizCode === "universalBP" && Object.keys(params).length === 0;
-        if (moduleId === 5686) {
+        if (moduleId === 1638) return bizCode === "onebpSearch" && !Object.keys(params).length;
+        const id = n => Number.isSafeInteger(n) && n > 0;
+        const date = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+        const word = s => typeof s === "string" && s.length <= 100 && !!s.trim();
+        const p = params, size = Object.keys(p).length;
+        if (bizCode === "universalBP") {
+          if (moduleId === 1781 || moduleId === 1782) {
+            return size === 5 && id(p.cateLevel1Id) && date(p.startTime) && date(p.vsStartTime)
+              && (moduleId === 1781 ? p.endTime === null && p.vsEndTime === null : date(p.endTime) && date(p.vsEndTime));
+          }
+          if ([5958, 5960, 5760].includes(moduleId)) {
+            return id(p.catelv2Id) && date(p.startTime) && date(p.endTime)
+              && (moduleId === 5960 ? size === 4 && id(p.itemId) : size === 3);
+          }
+          if ([1571, 1541, 1468].includes(moduleId)) {
+            if (p.needGray !== true || p.sortGray !== true) return false;
+            if (moduleId === 1571) return size === 5 && p.bizCode === "onebpSearch" && p.adgroupIds === ""
+              && Array.isArray(p.originalWordList) && p.originalWordList.length === 1 && word(p.originalWordList[0]);
+            if (!word(p.wordList)) return false;
+            if (moduleId === 1468) return size === 9 && id(p.categoryId) && p.originalWord === p.wordList
+              && date(p.startDate) && date(p.endDate) && p.dateType === 7 && p.dateTypeText === "过去7天（日均）";
+            const list = p.wordCategoryList;
+            return size === 12 && Array.isArray(list) && list.length === 1 && Object.keys(list[0]).length === 2
+              && list[0].word === p.wordList && id(list[0].cateId) && date(p.startTime) && date(p.endTime)
+              && p.isShowWordVs === 1 && p.isShowAdgroupVs === 0 && p.isShowShopVs === 0
+              && p.strategyBidwordNameEqual === p.wordList && p.vsName === "" && p.campaignAdgroupText === "&nbsp;";
+          }
+        }
+        if (moduleId === 5686 || moduleId === 5589) {
           const { catelv2Id, wordType, dataType, startTime, endTime, ...other } = params;
           const day = /^\d{4}-\d{2}-\d{2}$/;
           return bizCode === "universalBP" && !Object.keys(other).length && Number.isSafeInteger(catelv2Id)
