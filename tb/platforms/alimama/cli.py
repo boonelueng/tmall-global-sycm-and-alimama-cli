@@ -30,7 +30,7 @@ from ...core import transport
 from ...core.auth import NotLoggedIn
 from ...core.client import Client
 from ...core.errors import TbError
-from . import explore, insight
+from . import explore, insight, region
 from .platform import ALIMAMA, BALANCE_PATH
 
 API_HOST = ALIMAMA.hosts["main"]
@@ -525,7 +525,7 @@ REPORT_TYPES = {
 }
 
 
-def fetch_report(*, rpt_type: str, dimension: str,
+def fetch_report(*, rpt_type: str, dimension: str, order_field: str = 'charge',
                   start_date: str, end_date: str,
                   page_no: int = 1, page_size: int = 20,
                   offset: int | None = None,
@@ -561,7 +561,7 @@ def fetch_report(*, rpt_type: str, dimension: str,
         "havingList": [],
         "pageSize": page_size,
         "pageNo": page_no,
-        "orderField": "charge",
+        "orderField": order_field,
         "orderBy": "desc",
         "unifyType": "zhai",
     }
@@ -1453,6 +1453,10 @@ def build_parser() -> argparse.ArgumentParser:
     cs.add_argument("--raw", action="store_true", help="输出原始 JSON")
     cs.add_argument("--out", help="输出到文件")
     cs.set_defaults(func=cmd_charge_summary)
+
+    from ...core import official
+    official.register(sp, ALIMAMA)
+    region.register(sp, yesterday, fetch_report, fetch_promo_campaigns, PROMO_BIZ_CODES)
 
     # 通用报表子命令家族：report-campaign / report-keyword / report-crowd / ...
     REPORT_ALIASES = {

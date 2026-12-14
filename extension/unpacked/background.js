@@ -227,7 +227,7 @@ async function readJournal() {
   return (await chrome.storage.local.get("journal")).journal || [];
 }
 
-importScripts("accounts.js");   // 账号切换（handleAccount 等）
+importScripts("accounts.js", "official.js");   // 账号切换（handleAccount 等）
 
 async function findBridge() {
   for (const p of PORTS) {
@@ -483,7 +483,7 @@ async function handle(job) {
     }
   }
   const what = jobName(job);
-  if (!allowed(job)) {
+  if (!job.official && !allowed(job)) {
     journal({ kind: "job", app: state.app, job: what, error: "不在放行清单" });
     return { id: job.id, error: "插件拒绝：只允许已登记平台的只读接口。" };
   }
@@ -491,7 +491,7 @@ async function handle(job) {
   // 请求前后各看一次登录的是谁：命令行据此认定这条命令只用一个账号，中途换了就作废
   const who = await loginNow();
   let out;
-  try { out = await runInPage(job); }
+  try { out = job.official ? await officialReport(job) : await runInPage(job); }
   catch (e) { out = { error: "插件执行失败：" + String(e) }; }
   const after = await loginNow();
   const ms = Date.now() - t0;

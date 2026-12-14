@@ -67,6 +67,9 @@
     "chat-report"
   ],
   "alimama": [
+    "download-tasks",
+    "download-history",
+    "download",
     "doctor",
     "api",
     "promo-wholesite",
@@ -84,6 +87,15 @@
     "report-item",
     "report-creative",
     "report-area",
+    "report-city",
+    "region-compare",
+    "region-waste",
+    "region-trend",
+    "region-opportunity",
+    "region-strategy",
+    "region-status",
+    "region-export",
+
     "report-coupon",
     "report-realtime",
     "report-other",
@@ -111,6 +123,7 @@
     "daily-report"
   ],
   "dmp": [
+    "download",
     "doctor",
     "competition-detect",
     "market-opportunity",

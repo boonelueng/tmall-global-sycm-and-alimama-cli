@@ -209,6 +209,8 @@ def build_parser():
     profile.add_argument("--tag-id", type=int, action="append", help="指定标签，可重复；默认使用本组看板标签")
     profile.add_argument("--compare-all", action="store_true", help="附同标签的全网分布")
     profile.add_argument("--out", type=Path, help="将 JSON 写入指定文件")
+    from ...core import official
+    official.register(sub, DMP)
     return parser
 
 
@@ -218,6 +220,9 @@ def main(argv=None):
     if getattr(args, "page", 1) < 1:
         parser.error("--page 必须至少为 1")
     try:
+        if hasattr(args, "official"):
+            args.official(args)
+            return 0
         if args.command == "compete-report":
             result = compare.report(make_client(DMP), args)
             if args.out and args.out.suffix.lower() in (".html", ".xlsx"):

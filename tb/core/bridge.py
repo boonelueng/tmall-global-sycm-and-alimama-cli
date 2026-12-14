@@ -351,6 +351,9 @@ class BridgeServer(ThreadingHTTPServer):
     def requeue_taken(self, instance: str = "") -> None:
         """只重派这个插件自己领走、还没交结果的任务：别的插件来连，不能把正在别处执行的任务再派一遍。"""
         for job_id, (job, by) in list(self.taken.items()):
+            # 生成任务和触发浏览器保存不可重放。
+            if (job.get("official") or {}).get("action") in ("create", "get"):
+                continue
             if by != instance:
                 continue
             if self.taken.pop(job_id, None) is not None and job_id in self.pending:

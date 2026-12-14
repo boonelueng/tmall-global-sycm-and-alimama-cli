@@ -17,6 +17,8 @@ from .platforms import PLATFORMS
 
 CASES = json.loads(Path(__file__).with_name("health_cases.json").read_text(encoding="utf8"))
 SPECIAL = {
+    "download": "下载文件或创建任务，仅按需执行",
+    "download-history": "下载指定历史文件，仅按需执行",
     "api": "通用接口需要人工确认路径",
     "excel": "会创建平台下载任务",
     "item-report": "单品报告需要另行生成",
