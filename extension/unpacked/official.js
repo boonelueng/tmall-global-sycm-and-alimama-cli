@@ -21,7 +21,7 @@ async function officialReport(job) {
       const current = await chrome.tabs.get(tab.id);
       if (current.status !== "complete" || !current.url?.startsWith(url.split("?")[0])) continue;
       const [result] = await chrome.scripting.executeScript({
-        target:{tabId:tab.id}, func:reportPage, args:[action,name || "",url.split("?")[0]]
+        target:{tabId:tab.id}, func:reportPage, args:[action,name || "",url.split("?")[0],job.official.page || 1]
       });
       const data = result?.result;
       if (!data) return {error:"官方页面未返回结果，请核对下载任务，勿重复提交"};
@@ -35,7 +35,7 @@ async function officialReport(job) {
   }
 }
 
-async function reportPage(action,name,expected) {
+async function reportPage(action,name,expected,page) {
   const sleep = ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const all = selector=>Array.from(document.querySelectorAll(selector)).filter(e=>e.getClientRects().length);
   const button = text=>all("button,a,[role=button]").find(e=>e.innerText.trim()===text && !e.disabled);
@@ -80,6 +80,18 @@ async function reportPage(action,name,expected) {
   }
   const rows=()=>all("tr").filter(e=>e.querySelectorAll("td").length>=5 && /生成|失败|排队|处理中/.test(e.innerText));
   await wait(()=>rows().length || document.body.innerText.includes("暂无数据"));
+  if(page>1){
+    const jump=all("input").find(e=>e.id.endsWith("_jump_input"));
+    const go=button("跳转");
+    const old=rows()[0]?.innerText;
+    if(!jump || !go || !old || !Number.isSafeInteger(page)) return {error:"无法定位翻页控件"};
+    jump.value=String(page);
+    for(const type of ["input","change"]) jump.dispatchEvent(new Event(type,{bubbles:true}));
+    go.click();
+    if(!await wait(()=>rows().length && rows()[0].innerText!==old &&
+      all("input").some(e=>e.id.endsWith("_jump_input") && e.value===String(page))))
+      return {error:"无法确认指定页，请核对总页数"};
+  }
   const list=rows();
   if(!list.length && !document.body.innerText.includes("暂无数据")) return {error:"未识别下载任务列表"};
   const tasks=list.map(row=>{
