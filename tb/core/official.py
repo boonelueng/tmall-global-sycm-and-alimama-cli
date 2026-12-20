@@ -164,11 +164,8 @@ def default_dir():
 def register(sub, platform):
     def dispatch(args):
         try:
-            if getattr(args, "archive", None):
-                from .report_files import archive
-                archive(Path("."), args.archive, "2000-01-01至2000-01-01", "test")
-                if args.out:
-                    raise TbError("归档请用 --save-dir")
+            if getattr(args, "archive", None) and args.out:
+                raise TbError("归档请用 --save-dir")
             if getattr(args, "wait", 0) < 0:
                 raise TbError("等待时间不能为负")
             if getattr(args, "out", None) and args.out.exists():
