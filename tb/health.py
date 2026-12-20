@@ -17,6 +17,7 @@ from .platforms import PLATFORMS
 
 CASES = json.loads(Path(__file__).with_name("health_cases.json").read_text(encoding="utf8"))
 SPECIAL = {
+    "audience-intersection": "平台未开放时只返回能力说明，不执行取数",
     "download": "下载文件或创建任务，仅按需执行",
     "download-history": "下载指定历史文件，仅按需执行",
     "api": "通用接口需要人工确认路径",

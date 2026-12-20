@@ -8,6 +8,10 @@ from tb.platforms.dmp import cli, compare, platform
 
 
 class ReportTests(unittest.TestCase):
+    def test_intersection_reports_platform_limit_without_client_call(self):
+        with self.assertRaisesRegex(Exception, "平台未开放"):
+            cli.intersection(Mock(), Mock())
+
     def test_stop_on_challenge_without_logging_private_link(self):
         payload = {"rgv587_flag": True, "ret": ["被挤爆啦"], "data": {"url": "private-link"}}
         with self.assertRaises(RiskStopped) as raised:
