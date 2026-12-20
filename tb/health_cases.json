@@ -124,6 +124,7 @@
   ],
   "dmp": [
     "download",
+    "audience-intersection",
     "doctor",
     "competition-detect",
     "market-opportunity",

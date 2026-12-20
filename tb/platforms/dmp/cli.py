@@ -17,6 +17,11 @@ from .platform import DMP
 
 AUDIENCE = {"audience-assets": assets, "audience-portrait": portrait, "audience-transfer": transfer,
             "peer-exchange": peer_exchange}
+
+
+def intersection(client, args):
+    raise TbError("平台未开放：达摩盘当前只能读取已创建并同步的人群，未提供交集结果读取接口。",
+                  stage="平台能力检查")
 MONITOR = "/api/competition/monitor/list"
 INDICATOR = "/api/competition/monitor/indicator"
 KINDS = {"shop": (1, "shop_id", "shop_name"), "item": (2, "item_id", "item_name")}
@@ -209,6 +214,8 @@ def build_parser():
     profile.add_argument("--tag-id", type=int, action="append", help="指定标签，可重复；默认使用本组看板标签")
     profile.add_argument("--compare-all", action="store_true", help="附同标签的全网分布")
     profile.add_argument("--out", type=Path, help="将 JSON 写入指定文件")
+    overlap = sub.add_parser("audience-intersection", help="读取已创建的人群交集结果")
+    overlap.add_argument("--out", type=Path, help="保存为 JSON")
     from ...core import official
     official.register(sub, DMP)
     return parser
@@ -237,6 +244,8 @@ def main(argv=None):
             result = detect(make_client(DMP), args)
         elif args.command in AUDIENCE:
             result = AUDIENCE[args.command](make_client(DMP), args)
+        elif args.command == "audience-intersection":
+            result = intersection(make_client(DMP), args)
         else:
             dates = periods(args)
             fetch = competition_channels if args.command == "competition-channels" else monitor

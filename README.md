@@ -1,6 +1,6 @@
 # 天猫国际sycm&alimama-cli
 
-**v1.3.0** · 万相台国际官方报表支持批量下载、分类归档、解压、Excel 转换和任务查询重试。[取数桥国际版 1.3.0](extension/packages/taobao-cli-bridge-international-1.3.0.zip) 支持指定历史页码，翻页待线上验证。
+**v1.4.0** · 万相台国际官方报表支持批量下载、分类归档、解压、Excel 转换和任务查询重试。[取数桥国际版 1.4.0](extension/packages/taobao-cli-bridge-international-1.4.0.zip) 支持指定历史页码，翻页待线上验证。
 
 本项目基于 Skill 作者 Rakel 的 [sycm-cli](https://github.com/rakei076/sycm-cli) 和 [alimama-cli](https://github.com/rakei076/alimama-cli) 修改，统一接入生意参谋、万相台国际、达摩盘、千牛和竞品评价。
 
